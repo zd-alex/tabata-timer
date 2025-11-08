@@ -1,0 +1,371 @@
+import QtQuick 2.13
+import QtQuick.Window 2.13
+import QtQuick.Controls 2.13
+import QtQuick.Layouts 1.12
+
+import "./components"
+
+ApplicationWindow {
+    width: 640
+    height: 480
+    visible: true
+    title: `Tabata-timer v.0.1 (${exercise_type.currentText})`
+    minimumWidth: 640
+    minimumHeight: 480
+
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        onTriggered: timeText.text = Qt.formatDateTime(new Date(), "dd.MM.yyyy hh:mm:ss")
+    }
+    footer: Rectangle {
+        height: 25
+        width: parent.width
+        border.color: 'grey'
+        color: 'gainsboro'
+        border.width: 1
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 5
+            anchors.rightMargin: 5
+            Item {
+                Layout.fillHeight: true
+                Layout.fillWidth: true
+            }
+            Rectangle {
+                width: 1
+                height: parent.height
+                color: 'grey'
+            }
+            Text {
+                id: timeText
+                verticalAlignment: Qt.AlignVCenter
+                font.pixelSize: 14
+                text: Qt.formatDateTime(new Date(), "dd.MM.yyyy hh:mm:ss")
+            }
+        }
+    }
+    TabBar {
+        id: bar
+        width: parent.width
+        // implicitHeight: 60
+        TabButton {
+            implicitHeight: 40
+            text: qsTr("Тренировка")
+        }
+        TabButton {
+            implicitHeight: 40
+            text: qsTr("Настройки")
+
+            // contentItem: Text {
+            //     text: parent.text
+            //     font: parent.font
+            //     color: parent.enabled ? "black" : "gray" // Настройте цвет по желанию
+            //     horizontalAlignment: Text.AlignHCenter // Выравнивание по горизонтали
+            //     verticalAlignment: Text.AlignVCenter   // Выравнивание по вертикали
+            // }
+            // contentItem: Text {
+            //     // text: parent.text
+            //     // font: parent.font
+            //     text: qsTr("Настройки")
+            //     color: parent.enabled ? "black" : "gray"
+            //     anchors.centerIn: parent
+            // }
+        }
+    }
+    Dialog {
+        id: dialog
+        anchors.centerIn: Overlay.overlay
+        title: "Подтверждение"
+        modal: true
+        standardButtons: Dialog.Yes | Dialog.No
+        Label {
+            text: "Вы уверены, что хотите продолжить?"
+            anchors.fill: parent
+        }
+        onAccepted: {
+            trainingModel.clear();
+            tabata.start();
+            tabata.done = false;
+        }
+        onRejected: console.log("Нет")
+    }
+    StackLayout {
+        anchors.fill: parent
+        anchors.topMargin: bar.height
+        //        width: parent.width
+        currentIndex: bar.currentIndex
+        Item {
+            id: homeTab
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: 10
+                Rectangle {
+                    Layout.fillHeight: true
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 400
+                    border.color: 'grey'
+                        ListView {
+                            id: view
+                            anchors.fill: parent
+                            anchors.topMargin: 0
+                            model: trainingModel
+                            section {
+                                property: "category"
+                                criteria: ViewSection.FullString
+                                delegate: Rectangle {
+                                    width: parent.width
+                                    height: 30
+                                    color: "lightsteelblue"
+                                    Text {
+                                        anchors.centerIn: parent
+                                        font.pixelSize: 18
+                                        text: section
+                                        font.bold: true
+                                    }
+                                }
+                            }
+                            delegate: trainingDelegate
+                            // Настройки прокрутки
+                            clip: true                     // Обрезать содержимое за границами
+                            boundsBehavior: Flickable.StopAtBounds  // Запретить перетягивание дальше границ
+                            ScrollBar.vertical: ScrollBar {
+                                // Добавить вертикальную полосу прокрутки
+                                policy: ScrollBar.AsNeeded   // Показывать только при необходимости
+                            }
+                        }
+                    
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 150
+                    Layout.fillHeight: true
+                    border.color: 'grey'
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 5
+                        MyLabel {
+                            text: tabata.displayText
+                            font.pixelSize: 20
+                            Layout.alignment: Qt.AlignHCenter
+                        }
+                        MyLabel {
+                            id: timeLabel
+                            text: tabata.formattedTime
+                            font.pixelSize: 48
+                            Layout.alignment: Qt.AlignHCenter
+                        }
+                        Button {
+                            id: startButton
+                            Layout.preferredWidth: 120
+                            Layout.preferredHeight: 60
+                            Layout.alignment: Qt.AlignHCenter
+                            text: tabata.isRunning ? "Сбросить" : "Начать"
+                            onClicked: {
+                                if (tabata.isRunning) {
+                                    dialog.open();
+                                } else {
+                                    trainingModel.clear();
+                                    tabata.start();
+                                    tabata.done = false;
+                                }
+                            }
+                            // background: Rectangle {
+                            //     color: "#4CAF50"
+                            //     radius: 5
+                            // }
+                            // contentItem: Text {
+                            //     font.pixelSize: 20
+                            //     text: startButton.text
+                            //     color: "white"
+                            //     horizontalAlignment: Text.AlignHCenter
+                            //     verticalAlignment: Text.AlignVCenter
+                            // }
+                        }
+                        Item {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 40
+                        }
+                        MyLabel {
+                            text: qsTr("Повторений")
+                            Layout.alignment: Qt.AlignHCenter
+                        }
+                        SpinBox {
+                            id: repeate_times_in_once
+                            Layout.preferredHeight: 30
+                            Layout.alignment: Qt.AlignHCenter
+                            editable: true
+                            value: 20
+                            // onValueChanged: {
+                            //     tabata.repeate_times_in_once(value)
+                            // }
+                        }
+                        Button {
+                            id: continueButton
+                            Layout.preferredWidth: 120
+                            Layout.preferredHeight: 60
+                            Layout.alignment: Qt.AlignHCenter
+                            text: "Выполнено"
+                            enabled: tabata.isRunning
+                            opacity: enabled ? 1 : 0.6
+                            onClicked: {
+                                trainingModel.append({
+                                    category: exercise_type.currentText,
+                                    count: repeate_times_in_once.value,
+                                    training_time: tabata.time_training
+                                });
+                                tabata.writeLog(exercise_type.currentText, repeate_times_in_once.value, tabata.time_training)
+                                tabata.done = true;
+                            }
+                            // background: Rectangle {
+                            //     color: "#4CAF50"
+                            //     radius: 5
+                            // }
+                            // contentItem: Text {
+                            //     font.pixelSize: 20
+                            //     text: continueButton.text
+                            //     color: "white"
+                            //     horizontalAlignment: Text.AlignHCenter
+                            //     verticalAlignment: Text.AlignVCenter
+                            // }
+                        }
+                    }
+                }
+            }
+        }
+        Item {
+            id: settingsTab
+            GridLayout {
+                anchors.fill: parent
+                anchors.margins: 10
+                flow: GridLayout.TopToBottom
+                rows: 8
+                Item {
+                    Layout.rowSpan: 7
+                    Layout.fillWidth: true
+                }
+                Button {
+                    text: 'Сохранить'
+                    onClicked: {
+                        tabata.save_settings();
+                    }
+                }
+                Column {
+                    Layout.rowSpan: 2
+                    spacing: 5
+                    MyLabel {
+                        text: qsTr("Тип тренировки")
+                    }
+                    ComboBox {
+                        id: exercise_type
+                        height: 35
+                        // model: ['Приседания', "Отжимания"]
+                        model: tabata.exercise_list
+                        textRole: "name"
+                        valueRole: "code"
+                        editable: true
+                        onCurrentIndexChanged: {
+                            Qt.callLater(function() {
+                                console.log("Selected (delayed):", currentValue);
+                                tabata.current_exercise = currentValue;
+                            });
+                        }
+                        onAccepted: {
+                            // Если текст не найден в модели, добавляем новый элемент
+                            if (find(editText) === -1) {
+                                tabata.add_exercise(editText, count + 1);
+                            }
+                        }
+                    }
+                    // TextField {
+                    //     id: newItemField
+                    //     placeholderText: "Введите новый тип"
+                    //     width: 150
+                    // }
+                }
+                Column {
+                    Layout.rowSpan: 2
+                    spacing: 5
+                    MyLabel {
+                        text: qsTr("Количество подходов")
+                    }
+                    SpinBox {
+                        height: 30
+                        editable: true
+                        value: tabata.repeates
+                        onValueChanged: {
+                            tabata.setRepeates(value);
+                        }
+                    }
+                }
+                Column {
+                    Layout.rowSpan: 2
+                    spacing: 5
+                    MyLabel {
+                        text: qsTr("Время отдыха, сек")
+                    }
+                    SpinBox {
+                        editable: true
+                        height: 30
+                        value: tabata.rest_time
+                        onValueChanged: {
+                            tabata.setRestTime(value);
+                        }
+                    }
+                }
+                Column {
+                    Layout.rowSpan: 2
+                    spacing: 5
+                    MyLabel {
+                        text: qsTr("Оповещать за..., сек")
+                    }
+                    SpinBox {
+                        height: 30
+                        editable: true
+                        value: tabata.notification_time
+                        onValueChanged: {
+                            tabata.setNotificationTime(value);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    ListModel {
+        id: trainingModel
+    }
+
+    Component {
+        id: trainingDelegate
+        Item {
+            height: 30
+            readonly property int defaultFontSize: 18
+            RowLayout {
+                width: parent.width
+                //                width: listView.width
+                // width: ListView.view.width
+                Text {
+                    leftPadding: 5
+                    text: (index + 1) + "."
+                    width: 30
+                    horizontalAlignment: Text.AlignRight
+                    font.pixelSize: defaultFontSize
+                }
+                // Text {
+                //     text: name
+                //     font.pixelSize: defaultFontSize
+                // }
+                Text {
+                    text: `Повторений: <b>${count}</b>`
+                    font.pixelSize: defaultFontSize
+                }
+                Text {
+                    text: `Время выполнения: <b>${training_time}</b>`
+                    font.pixelSize: defaultFontSize
+                }
+            }
+        }
+    }
+}
