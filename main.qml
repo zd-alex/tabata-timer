@@ -2,6 +2,10 @@ import QtQuick 2.13
 import QtQuick.Window 2.13
 import QtQuick.Controls 2.13
 import QtQuick.Layouts 1.12
+//import QtQuick.Controls.Basic
+//import QtQuick.Controls.Material 2.15
+import QtQuick.Controls.Universal 2.15
+
 
 import "./components"
 
@@ -49,29 +53,60 @@ ApplicationWindow {
     TabBar {
         id: bar
         width: parent.width
+        background: Rectangle {
+            color: "#eeeeee"
+        }
         // implicitHeight: 60
         TabButton {
+            id: control
             implicitHeight: 40
             text: qsTr("Тренировка")
+//            contentItem: Text {
+//                   text: control.text
+//                   font: control.font
+//                   opacity: enabled ? 1.0 : 0.3
+////                   color: control.down ? "#17a81a" : "#21be2b"
+//                   horizontalAlignment: Text.AlignHCenter
+//                   verticalAlignment: Text.AlignVCenter
+//                   elide: Text.ElideRight
+//               }
+
+//               background: Rectangle {
+//                   implicitWidth: 100
+//                   implicitHeight: 40
+//                   opacity: enabled ? 1 : 0.3
+//                   color: control.down ? "#17a81a" : "#21be2b"
+//                   border.width: 1
+//                   radius: 2
+//               }
         }
         TabButton {
+            id: control2
             implicitHeight: 40
             text: qsTr("Настройки")
 
-            // contentItem: Text {
-            //     text: parent.text
-            //     font: parent.font
-            //     color: parent.enabled ? "black" : "gray" // Настройте цвет по желанию
-            //     horizontalAlignment: Text.AlignHCenter // Выравнивание по горизонтали
-            //     verticalAlignment: Text.AlignVCenter   // Выравнивание по вертикали
-            // }
-            // contentItem: Text {
-            //     // text: parent.text
-            //     // font: parent.font
-            //     text: qsTr("Настройки")
-            //     color: parent.enabled ? "black" : "gray"
-            //     anchors.centerIn: parent
-            // }
+//             contentItem: Text {
+//                 text: parent.text
+//                 font: parent.font
+////                 color: parent.enabled ? "black" : "gray" // Настройте цвет по желанию
+//                 horizontalAlignment: Text.AlignHCenter // Выравнивание по горизонтали
+//                 verticalAlignment: Text.AlignVCenter   // Выравнивание по вертикали
+//             }
+//             background: Rectangle {
+//                 implicitWidth: 100
+//                 implicitHeight: 40
+//                 opacity: enabled ? 1 : 0.3
+//                 color: control2.down ? "black" : "gray"
+//                 border.width: 1
+//                 radius: 2
+//             }
+//             contentItem: Text {
+//                 // text: parent.text
+//                 // font: parent.font
+//                 text: qsTr("Настройки")
+//                 color: parent.enabled ? "black" : "gray"
+//                 anchors.centerIn: parent
+//             }
         }
     }
     Dialog {
@@ -105,6 +140,7 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     Layout.fillWidth: true
                     Layout.preferredWidth: 400
+                    color: 'transparent'
                     border.color: 'grey'
                         ListView {
                             id: view
@@ -116,11 +152,11 @@ ApplicationWindow {
                                 criteria: ViewSection.FullString
                                 delegate: Rectangle {
                                     width: parent.width
-                                    height: 30
+                                    height: 26
                                     color: "lightsteelblue"
                                     Text {
                                         anchors.centerIn: parent
-                                        font.pixelSize: 18
+                                        font.pixelSize: 16
                                         text: section
                                         font.bold: true
                                     }
@@ -142,16 +178,17 @@ ApplicationWindow {
                     Layout.preferredWidth: 150
                     Layout.fillHeight: true
                     border.color: 'grey'
+                    color: 'transparent'
 
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 5
-                        MyLabel {
+                        Label {
                             text: tabata.displayText
                             font.pixelSize: 20
                             Layout.alignment: Qt.AlignHCenter
                         }
-                        MyLabel {
+                        Label {
                             id: timeLabel
                             text: tabata.formattedTime
                             font.pixelSize: 48
@@ -163,6 +200,7 @@ ApplicationWindow {
                             Layout.preferredHeight: 60
                             Layout.alignment: Qt.AlignHCenter
                             text: tabata.isRunning ? "Сбросить" : "Начать"
+
                             onClicked: {
                                 if (tabata.isRunning) {
                                     dialog.open();
@@ -172,6 +210,14 @@ ApplicationWindow {
                                     tabata.done = false;
                                 }
                             }
+//                            background: Rectangle {
+//                                implicitWidth: 100
+//                                implicitHeight: 40
+//                                opacity: enabled ? 1 : 0.3
+//                                border.color: startButton.down ? "#17a81a" : "#21be2b"
+//                                border.width: 1
+//                                radius: 2
+//                            }
                             // background: Rectangle {
                             //     color: "#4CAF50"
                             //     radius: 5
@@ -188,7 +234,7 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 40
                         }
-                        MyLabel {
+                        Label {
                             text: qsTr("Повторений")
                             Layout.alignment: Qt.AlignHCenter
                         }
@@ -198,6 +244,7 @@ ApplicationWindow {
                             Layout.alignment: Qt.AlignHCenter
                             editable: true
                             value: 20
+                            to: 1000
                             // onValueChanged: {
                             //     tabata.repeate_times_in_once(value)
                             // }
@@ -243,29 +290,40 @@ ApplicationWindow {
                 flow: GridLayout.TopToBottom
                 rows: 8
                 Item {
-                    Layout.rowSpan: 7
+                    Layout.rowSpan: 6
                     Layout.fillWidth: true
                 }
                 Button {
+                    text: 'Открыть лог'
+                    implicitWidth: 100
+                    onClicked: {
+                        tabata.open_history();
+                    }
+                }
+                Button {
                     text: 'Сохранить'
+                    implicitWidth: 100
                     onClicked: {
                         tabata.save_settings();
                     }
                 }
+
                 Column {
                     Layout.rowSpan: 2
                     spacing: 5
-                    MyLabel {
+                    Label {
                         text: qsTr("Тип тренировки")
                     }
                     ComboBox {
                         id: exercise_type
                         height: 35
+                        implicitWidth: 150
+                        padding: 5
                         // model: ['Приседания', "Отжимания"]
                         model: tabata.exercise_list
                         textRole: "name"
                         valueRole: "code"
-                        editable: true
+                        editable: false
                         onCurrentIndexChanged: {
                             Qt.callLater(function() {
                                 console.log("Selected (delayed):", currentValue);
@@ -288,11 +346,12 @@ ApplicationWindow {
                 Column {
                     Layout.rowSpan: 2
                     spacing: 5
-                    MyLabel {
+                    Label {
                         text: qsTr("Количество подходов")
                     }
                     SpinBox {
                         height: 30
+                        implicitWidth: 150
                         editable: true
                         value: tabata.repeates
                         onValueChanged: {
@@ -303,12 +362,13 @@ ApplicationWindow {
                 Column {
                     Layout.rowSpan: 2
                     spacing: 5
-                    MyLabel {
+                    Label {
                         text: qsTr("Время отдыха, сек")
                     }
                     SpinBox {
                         editable: true
                         height: 30
+                        implicitWidth: 150
                         value: tabata.rest_time
                         onValueChanged: {
                             tabata.setRestTime(value);
@@ -318,11 +378,12 @@ ApplicationWindow {
                 Column {
                     Layout.rowSpan: 2
                     spacing: 5
-                    MyLabel {
+                    Label {
                         text: qsTr("Оповещать за..., сек")
                     }
                     SpinBox {
                         height: 30
+                        implicitWidth: 150
                         editable: true
                         value: tabata.notification_time
                         onValueChanged: {
