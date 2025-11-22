@@ -20,18 +20,19 @@ class TabataTimer(QObject):
     notificationTimeChanged = pyqtSignal()
     repeatesChanged = pyqtSignal()
 
-    def __init__(self, trainingLog = 'history_tmp.log', repeates: int = 5, rest_time=5, notification_time=3):
+    def __init__(self, settings):
         super().__init__()
-        self._exercises = {
-            # '1': "Приседания",
-            # '2': "Отжимания"
-        }
-        self.trainingLog = trainingLog
-        self._current_exercise = None
+        self._exercises = None
 
-        self._repeates = repeates
-        self._rest_time = rest_time
-        self._notification_time = notification_time
+        self.settings = settings        
+        self._config = self.settings.config        
+        self.log = None
+        self.load_settings()
+        
+        self._current_exercise = None
+        self._repeates = 0
+        self._rest_time = 0
+        self._notification_time = 0
 
         self._current_approach = 0
         self.prepare_time = 10
@@ -55,6 +56,19 @@ class TabataTimer(QObject):
         self.exercisesChanged.connect(self.on_exercisesChanged)
         self._text = 'Приветствую!'
 
+    def load_settings(self):
+        """Инициализация данными из файла настроек"""
+        self.log = self._config.get('General', 'history', fallback='activities.log')
+        self._exercises = {}
+        for i, section in enumerate(self._config, 0):
+            if 'Activity' in section:
+                self.add_exercise(section, i)
+    
+    @pyqtSlot(str, int)
+    def add_exercise(self, value, index):
+        self._exercises[index] = value
+        self.exercisesChanged.emit()
+
     @pyqtProperty(int, notify=exercisesChanged)
     def current_exercise(self):
         return self._current_exercise
@@ -69,20 +83,16 @@ class TabataTimer(QObject):
         if self.current_exercise is not None:
             type_exercise = self._exercises.get(self.current_exercise, None)
             if type_exercise is not None:
-                self.repeates = config.getint(type_exercise, 'Количество подходов')
-                self.rest_time = config.getint(type_exercise, 'Время отдыха (сек)', fallback=100)
-                self.notification_time = config.getint(type_exercise, 'Уведомлять за (сек)', fallback=10)
+                self.repeates = self._config.getint(type_exercise, 'Количество подходов')
+                self.rest_time = self._config.getint(type_exercise, 'Время отдыха (сек)', fallback=100)
+                self.notification_time = self._config.getint(type_exercise, 'Уведомлять за (сек)', fallback=10)
 
     @pyqtProperty('QVariantList', notify=exercisesChanged)
     def exercise_list(self):
         return [{"code": k, "name": v} for k, v in self._exercises.items()]
 
 
-    @pyqtSlot(str, int)
-    def add_exercise(self, value, index):
-        print('add', value, index)
-        self._exercises[index] = value
-        self.exercisesChanged.emit()
+
 
     @pyqtProperty(str, notify=displayTextChanged)
     def displayText(self):
@@ -202,7 +212,7 @@ class TabataTimer(QObject):
     @pyqtSlot()
     def open_history(self):
         """Открыть лог файл в Notepad"""
-        os.system(f'notepad "{self.trainingLog}"')
+        os.system(f'notepad "{self.log}"')
 
     @pyqtSlot(int)
     def exercise_type(self, value):
@@ -259,7 +269,7 @@ class TabataTimer(QObject):
         self._amount += count
 
         try:
-            with open(self.trainingLog, mode='+a', encoding='utf-8') as f:
+            with open(self.log, mode='+a', encoding='utf-8') as f:
                 if self._current_approach == self.repeates:
                     f.write(f'\nТренировка завершена: {self._amount} повторений\n\n')
                 elif count == 0:
@@ -283,14 +293,12 @@ class TabataTimer(QObject):
 
 if __name__ == '__main__':
     app = QApplication(sys.argv)    
-    config = config.AppConfig()
-    history_log = config.get('General', 'history', 'activities.log')
-    print(history_log)
-    tabata = TabataTimer(history_log)    
+    appConfig = config.AppConfig()
+    tabata = TabataTimer(appConfig)    
     
-    for i, section in enumerate(config.config, 0):
-        if 'Activity' not in section: continue
-        tabata.add_exercise(section, i)
+    # for i, section in enumerate(config.config, 0):
+    #     if 'Activity' in section:
+    #         tabata.add_exercise(section, i)
 
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty('tabata', tabata)
