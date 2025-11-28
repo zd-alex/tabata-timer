@@ -5,7 +5,7 @@ from cx_Freeze import setup, Executable
 build_exe_options = {
     "packages": ["PyQt6", "sys"],
     "excludes": ["tkinter"],
-    "include_files": ['main.qml', 'history.log', 'config.ini', 'components'],
+    "include_files": ['main.qml', 'config.ini', 'components'],
     "optimize": 2
 }
 
@@ -15,7 +15,7 @@ if sys.platform == "win32":
 
 setup(
     name="MyApp",
-    version="0.1",
+    version="0.2",
     description="My GUI App",
     options={"build_exe": build_exe_options},
     executables=[

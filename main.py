@@ -19,24 +19,26 @@ class TabataTimer(QObject):
     restTimeChanged = pyqtSignal()
     notificationTimeChanged = pyqtSignal()
     repeatesChanged = pyqtSignal()
+    repetitionsChanged = pyqtSignal(int)
 
     def __init__(self, settings):
         super().__init__()
-        self._exercises = None
+        self._exercises = set()
 
-        self.settings = settings        
-        self._config = self.settings.config        
+        self.settings = settings
+        self._config = self.settings.config
         self.log = None
         self.load_settings()
-        
+
         self._current_exercise = None
         self._repeates = 0
         self._rest_time = 0
         self._notification_time = 0
+        self._repetitions_num = 0
 
         self._current_approach = 0
         self.prepare_time = 10
-  
+
         self._time_left = self.prepare_time
         self._time_training = 0
         self._time = 0
@@ -58,18 +60,18 @@ class TabataTimer(QObject):
 
     def load_settings(self):
         """Инициализация данными из файла настроек"""
-        self.log = self._config.get('General', 'history', fallback='activities.log')
-        self._exercises = {}
-        for i, section in enumerate(self._config, 0):
+        self.log = self._config.get(
+            'General', 'history', fallback='activities.log')
+        for section in self._config:
             if 'Activity' in section:
-                self.add_exercise(section, i)
-    
+                self.add_exercise(section)
+
     @pyqtSlot(str, int)
-    def add_exercise(self, value, index):
-        self._exercises[index] = value
+    def add_exercise(self, activity):
+        self._exercises.add(activity)
         self.exercisesChanged.emit()
 
-    @pyqtProperty(int, notify=exercisesChanged)
+    @pyqtProperty(str, notify=exercisesChanged)
     def current_exercise(self):
         return self._current_exercise
 
@@ -80,19 +82,18 @@ class TabataTimer(QObject):
             self.exercisesChanged.emit()
 
     def on_exercisesChanged(self):
-        if self.current_exercise is not None:
-            type_exercise = self._exercises.get(self.current_exercise, None)
-            if type_exercise is not None:
-                self.repeates = self._config.getint(type_exercise, 'Количество подходов')
-                self.rest_time = self._config.getint(type_exercise, 'Время отдыха (сек)', fallback=100)
-                self.notification_time = self._config.getint(type_exercise, 'Уведомлять за (сек)', fallback=10)
+        self.repeates = self._config.getint(
+            self.current_exercise, 'Количество подходов', fallback=1)
+        self.rest_time = self._config.getint(
+            self.current_exercise, 'Время отдыха (сек)', fallback=100)
+        self.notification_time = self._config.getint(
+            self.current_exercise, 'Уведомлять за (сек)', fallback=10)
+        self.repetitions_num = self._config.getint(
+            self.current_exercise, 'Повторений', fallback=10)
 
     @pyqtProperty('QVariantList', notify=exercisesChanged)
     def exercise_list(self):
-        return [{"code": k, "name": v} for k, v in self._exercises.items()]
-
-
-
+        return list(self._exercises)
 
     @pyqtProperty(str, notify=displayTextChanged)
     def displayText(self):
@@ -110,8 +111,6 @@ class TabataTimer(QObject):
 
     def on_isDoneChanged(self, is_done):
         """выполняется при изменении сигнала isDoneChanged"""
-        # if is_done == None:
-        #     return
         if is_done:
             self._current_approach += 1
             if self._current_approach == self.repeates:
@@ -127,7 +126,6 @@ class TabataTimer(QObject):
                 self._time_left = self.rest_time  # self._rest_time
                 self.training = False
                 self.resting = True
-                print('добавить запись в таблицу')
 
     @done.setter
     def done(self, value):
@@ -181,7 +179,7 @@ class TabataTimer(QObject):
             self.displayText = 'Подготовка'
             self._is_running = True
             self.timer.start()
-            self.writeLog(self._exercises.get(self.current_exercise, None))
+            self.writeLog(self.current_exercise)
         else:
             self._is_running = False
             self.timer.stop()
@@ -189,40 +187,24 @@ class TabataTimer(QObject):
         self.resting = False
         self.training = False
 
-
-
         self.timeChanged.emit()
         self.isRunningChanged.emit()
 
     @pyqtSlot()
     def save_settings(self):
-        # Добавление секций и опций
-        section = self._exercises[self._current_exercise]
-        config[section] = {
-            'Количество подходов': str(self.repeates),
-            'Время отдыха (сек)': str(self.rest_time),
-            'Уведомлять за (сек)': str(self.notification_time)
-        }
-        # Запись в файл
-        # with open('config.ini', 'w', encoding='utf-8-sig') as configfile:
-        with open('config.ini', 'w') as configfile:
-            config.write(configfile)
-        print(f'Выполнено')
+        """Сохранение изменений"""
+        section = self._current_exercise
+        self._config.set(section, 'Количество подходов', str(self.repeates))
+        self._config.set(section, 'Время отдыха (сек)', str(self.rest_time))
+        self._config.set(section, 'Уведомлять за (сек)', str(self.notification_time))
+        self._config.set(section, 'Повторений', str(self._repetitions_num))
+        self.settings.save()
 
     @pyqtSlot()
     def open_history(self):
         """Открыть лог файл в Notepad"""
         os.system(f'notepad "{self.log}"')
 
-    @pyqtSlot(int)
-    def exercise_type(self, value):
-        self._current_exercise = value
-        print(f'Тип упражений: {self._current_exercise}')
-
-    # @pyqtSlot(int)
-    # def repeate_times(self, value):
-    #     self._repeates = value
-    #     print(f'Кол-во подходов: {self._repeates}')
 
     @pyqtSlot(int)
     def notification_time(self, value):
@@ -262,26 +244,39 @@ class TabataTimer(QObject):
     def setRepeates(self, value):
         self.repeates = value
 
+
     @pyqtSlot(str, int, int)
     def writeLog(self, name, count=0, time=0):
         current_datetime = datetime.datetime.now()
-        print(f'{name}, {count}, {time}')
         self._amount += count
 
         try:
             with open(self.log, mode='+a', encoding='utf-8') as f:
                 if self._current_approach == self.repeates:
-                    f.write(f'\nТренировка завершена: {self._amount} повторений\n\n')
+                    f.write(
+                        f'\nТренировка завершена: {self._amount} повторений\n\n')
                 elif count == 0:
-                    f.write(f'{current_datetime.strftime('%Y-%m-%d %H:%M:%S')} \t {name} (отдых {self.rest_time} сек)\n')
+                    f.write(
+                        f'{current_datetime.strftime('%Y-%m-%d %H:%M:%S')} \t {name} (отдых {self.rest_time} сек)\n')
                 else:
-                    f.write(f'повторений: {count}; время выполнения: {time} сек\n')
-        except Exception as e: 
+                    f.write(
+                        f'повторений: {count}; время выполнения: {time} сек\n')
+        except Exception as e:
             print(e)
 
     @pyqtProperty(int, notify=repeatesChanged)
     def repeates(self):
         return self._repeates
+    
+    @pyqtProperty(int, notify=repetitionsChanged)
+    def repetitions_num(self):
+        return self._repetitions_num
+    
+    @repetitions_num.setter
+    def repetitions_num(self, value):
+        if self._repetitions_num != value:
+            self._repetitions_num = value
+            self.repetitionsChanged.emit(value)
 
     @repeates.setter
     def repeates(self, value):
@@ -290,15 +285,10 @@ class TabataTimer(QObject):
             self.repeatesChanged.emit()
 
 
-
 if __name__ == '__main__':
-    app = QApplication(sys.argv)    
+    app = QApplication(sys.argv)
     appConfig = config.AppConfig()
-    tabata = TabataTimer(appConfig)    
-    
-    # for i, section in enumerate(config.config, 0):
-    #     if 'Activity' in section:
-    #         tabata.add_exercise(section, i)
+    tabata = TabataTimer(appConfig)
 
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty('tabata', tabata)

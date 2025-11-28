@@ -13,7 +13,7 @@ ApplicationWindow {
     width: 640
     height: 480
     visible: true
-    title: `Tabata-timer v.0.1 (${exercise_type.currentText})`
+    title: `Tabata-timer v.0.2 (${exercise_type.currentText})`
     minimumWidth: 640
     minimumHeight: 480
 
@@ -184,13 +184,13 @@ ApplicationWindow {
                         anchors.fill: parent
                         anchors.margins: 5
                         Label {
-                            text: tabata.displayText
+                            text: tabata ? tabata.displayText : ''
                             font.pixelSize: 20
                             Layout.alignment: Qt.AlignHCenter
                         }
                         Label {
                             id: timeLabel
-                            text: tabata.formattedTime
+                            text: tabata ? tabata.formattedTime : ''
                             font.pixelSize: 48
                             Layout.alignment: Qt.AlignHCenter
                         }
@@ -199,7 +199,7 @@ ApplicationWindow {
                             Layout.preferredWidth: 120
                             Layout.preferredHeight: 60
                             Layout.alignment: Qt.AlignHCenter
-                            text: tabata.isRunning ? "Сбросить" : "Начать"
+                            text: tabata? tabata.isRunning ? "Сбросить" : "Начать": ""
 
                             onClicked: {
                                 if (tabata.isRunning) {
@@ -241,12 +241,29 @@ ApplicationWindow {
                         SpinBox {
                             id: repeate_times_in_once
                             Layout.preferredHeight: 30
+                            Layout.preferredWidth: 100
                             Layout.alignment: Qt.AlignHCenter
                             editable: true
-                            value: 20
+                            value: tabata ? tabata.repetitions_num : 1
                             to: 1000
+                            onValueChanged: {
+                                // tabata.setRepetitions_num(value);
+                                tabata.repetitions_num = value
+                            }
+                        
                             // onValueChanged: {
                             //     tabata.repeate_times_in_once(value)
+                            // }
+                            // Binding {
+                            //     target: repeate_times_in_once
+                            //     property: "value"
+                            //     value: tabata ? tabata.repetitions_num : 1
+                            //     when: tabata !== null && tabata !== undefined
+                            // }
+                                // Component.onCompleted: {
+                                // if (tabata) {
+                                //     value = tabata.repetitions_num
+                                // }
                             // }
                         }
                         Button {
@@ -255,7 +272,7 @@ ApplicationWindow {
                             Layout.preferredHeight: 60
                             Layout.alignment: Qt.AlignHCenter
                             text: "Выполнено"
-                            enabled: tabata.isRunning
+                            enabled: tabata ? tabata.isRunning: false
                             opacity: enabled ? 1 : 0.6
                             onClicked: {
                                 trainingModel.append({
@@ -288,25 +305,19 @@ ApplicationWindow {
                 anchors.fill: parent
                 anchors.margins: 10
                 flow: GridLayout.TopToBottom
-                rows: 8
+                rows: 11
                 Item {
-                    Layout.rowSpan: 6
+                    Layout.rowSpan: 10
                     Layout.fillWidth: true
                 }
                 Button {
                     text: 'Открыть лог'
-                    implicitWidth: 100
+                    implicitWidth: 150
                     onClicked: {
                         tabata.open_history();
                     }
                 }
-                Button {
-                    text: 'Сохранить'
-                    implicitWidth: 100
-                    onClicked: {
-                        tabata.save_settings();
-                    }
-                }
+
 
                 Column {
                     Layout.rowSpan: 2
@@ -320,14 +331,14 @@ ApplicationWindow {
                         implicitWidth: 150
                         padding: 5
                         // model: ['Приседания', "Отжимания"]
-                        model: tabata.exercise_list
-                        textRole: "name"
-                        valueRole: "code"
+                        model: tabata ? tabata.exercise_list: []
+                        // textRole: "name"
+                        // valueRole: "code"
                         editable: false
                         onCurrentIndexChanged: {
                             Qt.callLater(function() {
-                                console.log("Selected (delayed):", currentValue);
-                                tabata.current_exercise = currentValue;
+                                // console.log("Selected (delayed):", currentValue);
+                                tabata.current_exercise = currentText
                             });
                         }
                         onAccepted: {
@@ -343,6 +354,7 @@ ApplicationWindow {
                     //     width: 150
                     // }
                 }
+
                 Column {
                     Layout.rowSpan: 2
                     spacing: 5
@@ -353,9 +365,26 @@ ApplicationWindow {
                         height: 30
                         implicitWidth: 150
                         editable: true
-                        value: tabata.repeates
+                        value: tabata ? tabata.repeates : 1
                         onValueChanged: {
                             tabata.setRepeates(value);
+                        }
+                    }
+                }
+                Column {
+                    Layout.rowSpan: 2
+                    spacing: 5
+                    Label {
+                        text: qsTr("Количество повторений")
+                    }
+                    SpinBox {
+                        height: 30
+                        implicitWidth: 150
+                        editable: true
+                        value: tabata ? tabata.repetitions_num : 1
+                        to: 1000
+                        onValueChanged: {
+                            tabata.repetitions_num = value
                         }
                     }
                 }
@@ -369,7 +398,7 @@ ApplicationWindow {
                         editable: true
                         height: 30
                         implicitWidth: 150
-                        value: tabata.rest_time
+                        value: tabata ? tabata.rest_time: 10
                         onValueChanged: {
                             tabata.setRestTime(value);
                         }
@@ -385,10 +414,17 @@ ApplicationWindow {
                         height: 30
                         implicitWidth: 150
                         editable: true
-                        value: tabata.notification_time
+                        value: tabata ? tabata.notification_time: 5
                         onValueChanged: {
                             tabata.setNotificationTime(value);
                         }
+                    }
+                }
+                Button {
+                    text: 'Сохранить'
+                    implicitWidth: 150
+                    onClicked: {
+                        tabata.save_settings();
                     }
                 }
             }
